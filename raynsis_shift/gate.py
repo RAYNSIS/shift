@@ -4,7 +4,7 @@ You write "keep working until 17:30" or "don't stop for 3 hours". Without a gate
 stops, and you type "continue" again and again. This module keeps the order per session and turns back every attempt
 to end the turn until the deadline, with written release conditions so it can never loop forever.
 
-Two hook modes (see `deadline-gate install`):
+Two hook modes (see `raynsis-shift install`):
   prompt (UserPromptSubmit): reads a timed order from the prompt, stores the deadline, reminds the model each turn.
   stop   (Stop): while an order is active, blocks the end of the turn and asks for the next item of work.
 
@@ -13,10 +13,10 @@ The order is released when any of these is true:
   - the last answer contains "order-complete: <measured reason>"
   - two blocks in a row saw no tool call at all (nothing left to do, or stuck)
   - MAX_BLOCKS blocks were issued
-  - the user says stop ("stop", "that's enough", "cancel the order"), or DEADLINE_GATE=off is set
+  - the user says stop ("stop", "that's enough", "cancel the order"), or RAYNSIS_SHIFT=off is set
 
 Standard library only. Every failure is silent and lets the turn end (fail open). Decisions are appended to
-~/.deadline-gate/log.jsonl.
+~/.raynsis-shift/log.jsonl.
 """
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ CANCEL = re.compile(r"^\s*(?:stop|that'?s\s+enough|you\s+can\s+stop|ok(?:ay)?\s+
 
 
 def home() -> Path:
-    return Path(os.environ.get("DEADLINE_GATE_HOME") or Path.home() / ".deadline-gate")
+    return Path(os.environ.get("RAYNSIS_SHIFT_HOME") or Path.home() / ".raynsis-shift")
 
 
 def _log(record: dict) -> None:
@@ -118,7 +118,7 @@ def on_prompt(event: dict, now: float = None) -> str:
     now = now or time.time()
     session = event.get("session_id")
     prompt = str(event.get("prompt") or "")
-    if not session or os.environ.get("DEADLINE_GATE") == "off":
+    if not session or os.environ.get("RAYNSIS_SHIFT") == "off":
         return ""
     if CANCEL.search(prompt.strip()):
         if _read(session):
@@ -154,7 +154,7 @@ def on_stop(event: dict, now: float = None) -> str:
     """Reason to block the end of the turn ('' to let it end)."""
     now = now or time.time()
     session = event.get("session_id")
-    if not session or os.environ.get("DEADLINE_GATE") == "off":
+    if not session or os.environ.get("RAYNSIS_SHIFT") == "off":
         return ""
     order = _read(session)
     if not order:
@@ -192,6 +192,11 @@ def on_stop(event: dict, now: float = None) -> str:
 
 
 def main(argv=None) -> int:
+    for _s in (sys.stdout, sys.stderr):  # Windows pipes default to a legacy code page
+        try:
+            _s.reconfigure(encoding="utf-8")
+        except (AttributeError, ValueError):
+            pass
     argv = sys.argv[1:] if argv is None else argv
     mode = argv[0] if argv else ""
     try:
@@ -213,18 +218,18 @@ def main(argv=None) -> int:
             d = home() / "orders"
             orders = sorted(d.glob("*.json")) if d.is_dir() else []
             for p in orders:
-                o = json.loads(p.read_text())
+                o = json.loads(p.read_text(encoding="utf-8"))
                 print(f"{p.stem}  until {_hhmm(o['deadline'])}  blocks {o.get('blocks', 0)}  \"{o.get('source', '')[:60]}\"")
             if not orders:
                 print("no active order")
             return 0
     except Exception:
         return 0
-    print("usage: deadline-gate install | undo | status   (hook modes: prompt, stop)")
+    print("usage: raynsis-shift install | undo | status   (hook modes: prompt, stop)")
     return 1
 
 
-MARK = "deadline_gate.gate"
+MARK = "raynsis_shift.gate"
 
 
 def _settings(install: bool) -> int:
@@ -236,7 +241,7 @@ def _settings(install: bool) -> int:
         print(f"{path} is not valid JSON; nothing changed.")
         return 1
     if path.exists() and install:
-        backup = path.with_name(f"settings.json.deadline-gate-backup-{time.strftime('%Y%m%d-%H%M%S')}")
+        backup = path.with_name(f"settings.json.raynsis-shift-backup-{time.strftime('%Y%m%d-%H%M%S')}")
         shutil.copy2(path, backup)
         print(f"backup: {backup}")
     hooks = settings.get("hooks") or {}

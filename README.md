@@ -1,4 +1,4 @@
-# deadline-gate (working name)
+# RAYNSIS Shift
 
 **"Keep working until 17:30" should still be true at 16:00.**
 
@@ -6,11 +6,11 @@ You give Claude Code a timed order. It finishes one item, writes a tidy summary 
 Again. And again. In the setup this was extracted from, the owner gave 14 timed orders in 30 days and had to
 re-issue every one of them by hand.
 
-deadline-gate keeps the order per session and turns back every attempt to end the turn until the deadline.
+raynsis-shift keeps the order per session and turns back every attempt to end the turn until the deadline.
 
 ```
-pip install deadline-gate
-deadline-gate install
+pip install raynsis-shift
+raynsis-shift install
 ```
 
 Then just say it:
@@ -19,7 +19,7 @@ Then just say it:
 - `don't stop for 3 hours`
 - `carry on for another 45 minutes`
 
-`deadline-gate status` shows active orders. `deadline-gate undo` removes the two hooks.
+`raynsis-shift status` shows active orders. `raynsis-shift undo` removes the two hooks.
 
 ## It cannot loop forever
 
@@ -32,7 +32,7 @@ The order is released when any of these is true:
 | Two blocks in a row with no tool call | The agent has nothing to do or is stuck; forcing it only burns tokens. |
 | 40 blocks issued | Hard ceiling. |
 | You type `stop`, `that's enough` or `cancel the order` | You are in charge. |
-| `DEADLINE_GATE=off` is set | Kill switch. |
+| `RAYNSIS_SHIFT=off` is set | Kill switch. |
 
 Orders are capped at 9 hours. A prompt needs both a time and a work verb, so "the meeting runs until 5pm"
 is not an order. If the transcript cannot be read, the gate does not block.
@@ -41,12 +41,12 @@ is not an order. If the transcript cannot be read, the gate does not block.
 
 Two hooks, one file, standard library only.
 
-- `UserPromptSubmit`: parses the order, stores the deadline in `~/.deadline-gate/orders/<session>.json`,
+- `UserPromptSubmit`: parses the order, stores the deadline in `~/.raynsis-shift/orders/<session>.json`,
   and reminds the model of the time left on every prompt.
 - `Stop`: while an order is active, returns `{"decision": "block", "reason": ...}` naming the deadline and
   asking for the next item in scope.
 
-Every decision is one line in `~/.deadline-gate/log.jsonl`.
+Every decision is one line in `~/.raynsis-shift/log.jsonl`.
 
 ## Limits
 

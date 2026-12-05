@@ -1,14 +1,16 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "deadline-gate"
+name = "raynsis-shift"
 version = "0.1.0"
 description = "Timed work orders for Claude Code: 'keep working until 17:30' stays in force until 17:30."
 readme = "README.md"
 requires-python = ">=3.9"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 dependencies = []
 
 [project.scripts]
-deadline-gate = "deadline_gate.gate:main"
+raynsis-shift = "raynsis_shift.gate:main"

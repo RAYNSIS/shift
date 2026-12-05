@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from deadline_gate import gate  # noqa: E402
+from raynsis_shift import gate  # noqa: E402
 
 NOON = time.mktime((2026, 12, 3, 12, 0, 0, 0, 0, -1))
 
@@ -32,7 +32,7 @@ class Parse(unittest.TestCase):
 class Flow(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.patch = mock.patch.dict(os.environ, {"DEADLINE_GATE_HOME": self.tmp.name})
+        self.patch = mock.patch.dict(os.environ, {"RAYNSIS_SHIFT_HOME": self.tmp.name})
         self.patch.start()
         self.transcript = Path(self.tmp.name) / "t.jsonl"
         self.transcript.write_text("")
